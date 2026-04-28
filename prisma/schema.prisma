@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model categorias {
+  id        Int         @id @default(autoincrement())
+  nombre    String      @db.VarChar(100)
+  productos productos[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model cliente_activos {
+  id               Int            @id @default(autoincrement())
+  cantidad         Int
+  ultimo_servicio  DateTime?      @db.Timestamp(6)
+  proximo_servicio DateTime?      @db.Timestamp(6)
+  estado           estado_activo? @default(ACTIVO)
+  creado_en        DateTime?      @default(now()) @db.Timestamp(6)
+  cliente_id       Int
+  producto_id      Int
+  clientes         clientes       @relation(fields: [cliente_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_cliente")
+  productos        productos      @relation(fields: [producto_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_producto_activo")
+  trabajos         trabajos[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model clientes {
+  id              Int               @id @default(autoincrement())
+  nombre_empresa  String?           @db.VarChar(150)
+  telefono        String?           @db.VarChar(50)
+  direccion       String?           @db.VarChar(255)
+  nombre_contacto String?           @db.VarChar(150)
+  usuario_id      Int?
+  creado_en       DateTime?         @default(now()) @db.Timestamp(6)
+  cliente_activos cliente_activos[]
+  usuarios        usuarios?         @relation(fields: [usuario_id], references: [id], onUpdate: NoAction, map: "fk_usuario")
+  trabajos        trabajos[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model inventario_movimientos {
+  id          Int             @id @default(autoincrement())
+  tipo        tipo_movimiento
+  cantidad    Int
+  fecha       DateTime?       @default(now()) @db.Timestamp(6)
+  producto_id Int
+  productos   productos       @relation(fields: [producto_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_producto_mov")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model orden_historial {
+  id       Int          @id @default(autoincrement())
+  estado   estado_orden
+  fecha    DateTime?    @default(now()) @db.Timestamp(6)
+  orden_id Int
+  ordenes  ordenes      @relation(fields: [orden_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_hist_orden")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model orden_items {
+  id              Int       @id @default(autoincrement())
+  cantidad        Int
+  precio_unitario Decimal   @db.Decimal(10, 2)
+  subtotal        Decimal   @db.Decimal(10, 2)
+  orden_id        Int
+  producto_id     Int
+  ordenes         ordenes   @relation(fields: [orden_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_orden")
+  productos       productos @relation(fields: [producto_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_producto_item")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ordenes {
+  id              Int               @id @default(autoincrement())
+  estado          estado_orden?     @default(CREADA)
+  total           Decimal?          @db.Decimal(10, 2)
+  creado_en       DateTime?         @default(now()) @db.Timestamp(6)
+  usuario_id      Int
+  orden_historial orden_historial[]
+  orden_items     orden_items[]
+  usuarios        usuarios          @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_usuario_orden")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model productos {
+  id                     Int                      @id @default(autoincrement())
+  nombre                 String                   @db.VarChar(150)
+  descripcion            String?
+  precio                 Decimal                  @db.Decimal(10, 2)
+  activo                 Boolean?                 @default(true)
+  destacado              Boolean?                 @default(false)
+  categoria_id           Int?
+  cliente_activos        cliente_activos[]
+  inventario_movimientos inventario_movimientos[]
+  orden_items            orden_items[]
+  categorias             categorias?              @relation(fields: [categoria_id], references: [id], onUpdate: NoAction, map: "fk_categoria")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model trabajos {
+  id              Int              @id @default(autoincrement())
+  tipo            String?          @db.VarChar(100)
+  estado          String?          @db.VarChar(50)
+  fecha_ingreso   DateTime?        @db.Timestamp(6)
+  fecha_entrega   DateTime?        @db.Timestamp(6)
+  descripcion     String?
+  cliente_id      Int
+  activo_id       Int?
+  cliente_activos cliente_activos? @relation(fields: [activo_id], references: [id], onUpdate: NoAction, map: "fk_trabajo_activo")
+  clientes        clientes         @relation(fields: [cliente_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_trabajo_cliente")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model usuarios {
+  id         Int        @id @default(autoincrement())
+  rol        rol
+  usuario    String?    @unique @db.VarChar(100)
+  nombre     String?    @db.VarChar(150)
+  correo     String     @unique @db.VarChar(150)
+  contrasena String     @db.VarChar(255)
+  creado_en  DateTime?  @default(now()) @db.Timestamp(6)
+  clientes   clientes[]
+  ordenes    ordenes[]
+}
+
+enum estado_activo {
+  ACTIVO
+  EN_MANTENIMIENTO
+  FUERA_DE_SERVICIO
+}
+
+enum estado_orden {
+  CREADA
+  EN_PROCESO
+  COMPLETADA
+  CANCELADA
+}
+
+enum rol {
+  ADMIN
+  CLIENTE
+}
+
+enum tipo_movimiento {
+  ENTRADA
+  SALIDA
+  AJUSTE
+}
